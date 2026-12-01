@@ -5,7 +5,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Checkout - ASYART.MERCH</title>
-    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 
@@ -26,11 +25,10 @@
     <!-- KONTEN UTAMA -->
     <main class="max-w-6xl mx-auto px-4 md:px-6 py-10 w-full grid grid-cols-1 lg:grid-cols-12 gap-12 flex-1">
 
-        <!-- KOLOM KIRI (FORM PENGISIAN / SIGN IN) -->
+        <!-- KOLOM KIRI -->
         <div class="lg:col-span-7 space-y-8 order-2 lg:order-1">
 
             @guest
-                <!-- 1. TAMPILAN JIKA BELUM LOGIN (SIGN IN / GUEST) -->
                 <div class="flex items-center gap-2 text-xs text-gray-400">
                     <a href="{{ route('cart.page') }}" class="hover:underline">Bag</a>
                     <span>›</span>
@@ -41,8 +39,7 @@
 
                 <div class="space-y-2">
                     <h1 class="text-2xl font-serif font-medium">How would you like to check out?</h1>
-                    <p class="text-xs text-gray-500">Sign in for faster checkout with your saved addresses, or continue as a
-                        guest.</p>
+                    <p class="text-xs text-gray-500">Sign in for faster checkout with your saved addresses, or continue as a guest.</p>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
@@ -56,7 +53,7 @@
                             @csrf
                             <div>
                                 <label class="block text-[10px] uppercase font-semibold text-gray-500 mb-1">Email</label>
-                                <input type="email" name="email" required placeholder="dawadzaki@gmail.com"
+                                <input type="email" name="email" required placeholder="you@example.com"
                                     class="w-full border border-gray-300 rounded px-3 py-2 text-xs bg-white focus:outline-none focus:border-black">
                             </div>
                             <div>
@@ -94,14 +91,12 @@
                             </button>
                         </div>
                     </div>
-
                 </div>
+
             @else
-                <!-- 2. TAMPILAN JIKA SUDAH LOGIN (FORM ALAMAT, VALIDASI WAJIB & QRIS) -->
+
                 <form action="{{ route('checkout.process') }}" method="POST" class="space-y-8">
                     @csrf
-
-                    <!-- HIDDEN INPUT UNTUK MENGIRIM DATA KERANJANG & ONGKIR KE BACKEND -->
 
                     <div class="flex items-center gap-2 text-xs text-gray-400">
                         <a href="{{ route('cart.page') }}" class="hover:underline">Bag</a>
@@ -111,17 +106,21 @@
                         <span>Payment</span>
                     </div>
 
-                    <!-- Contact (Wajib) -->
+                    <!-- Contact -->
                     <div class="space-y-4">
                         <h2 class="text-xs font-bold uppercase tracking-wider text-gray-900">Contact</h2>
-                        <input type="email" name="email" value="{{ auth()->check() ? auth()->user()->email : '' }}"
+                        <input type="email" name="email" value="{{ old('email', auth()->user()->email) }}"
                             placeholder="email@example.com" required
                             class="w-full border border-gray-300 rounded px-3 py-2.5 text-xs bg-white focus:outline-none focus:border-black">
+                        @error('email')
+                            <p class="text-xs text-red-600">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <!-- Delivery Address -->
                     <div class="space-y-4">
                         <h2 class="text-xs font-bold uppercase tracking-wider text-gray-900">Delivery</h2>
+
                         <div class="space-y-3">
                             <select name="country"
                                 class="w-full border border-gray-300 rounded px-3 py-2.5 text-xs bg-white focus:outline-none focus:border-black">
@@ -129,28 +128,33 @@
                             </select>
 
                             <div class="grid grid-cols-2 gap-3">
-                                <input type="text" name="first_name" placeholder="First name" required
+                                <input type="text" name="first_name" value="{{ old('first_name', auth()->user()->first_name) }}"
+                                    placeholder="First name" required
                                     class="border border-gray-300 rounded px-3 py-2.5 text-xs bg-white focus:outline-none focus:border-black">
-                                <input type="text" name="last_name" placeholder="Last name" required
+                                <input type="text" name="last_name" value="{{ old('last_name', auth()->user()->last_name) }}"
+                                    placeholder="Last name" required
                                     class="border border-gray-300 rounded px-3 py-2.5 text-xs bg-white focus:outline-none focus:border-black">
                             </div>
 
-                            <input type="text" name="address" placeholder="Address (Street name, house number)" required
+                            <input type="text" name="address" value="{{ old('address') }}"
+                                placeholder="Address (Street name, house number)" required
                                 class="w-full border border-gray-300 rounded px-3 py-2.5 text-xs bg-white focus:outline-none focus:border-black">
 
-                            <input type="text" name="apartment" placeholder="Apartment, suite, etc. (Optional)"
+                            <input type="text" name="apartment" value="{{ old('apartment') }}"
+                                placeholder="Apartment, suite, etc. (Optional)"
                                 class="w-full border border-gray-300 rounded px-3 py-2.5 text-xs bg-white focus:outline-none focus:border-black">
 
                             <div class="grid grid-cols-3 gap-3">
-                                <input type="text" name="city" placeholder="City" required
+                                <input type="text" name="city" value="{{ old('city') }}" placeholder="City" required
                                     class="border border-gray-300 rounded px-3 py-2.5 text-xs bg-white focus:outline-none focus:border-black">
-                                <input type="text" name="postal_code" placeholder="Postal code" required
+                                <input type="text" name="postal_code" value="{{ old('postal_code') }}" placeholder="Postal code" required
                                     class="border border-gray-300 rounded px-3 py-2.5 text-xs bg-white focus:outline-none focus:border-black">
-                                <input type="text" name="province" placeholder="Province" required
+                                <input type="text" name="province" value="{{ old('province') }}" placeholder="Province" required
                                     class="border border-gray-300 rounded px-3 py-2.5 text-xs bg-white focus:outline-none focus:border-black">
                             </div>
 
-                            <input type="text" name="phone" placeholder="Phone number" required
+                            <input type="text" name="phone" value="{{ old('phone', auth()->user()->phone) }}"
+                                placeholder="Phone number" required
                                 class="w-full border border-gray-300 rounded px-3 py-2.5 text-xs bg-white focus:outline-none focus:border-black">
                         </div>
                     </div>
@@ -158,9 +162,9 @@
                     <!-- Delivery Method -->
                     <div class="space-y-4">
                         <h2 class="text-xs font-bold uppercase tracking-wider text-gray-900">Delivery method</h2>
+
                         <div class="space-y-2">
-                            <label
-                                class="flex items-center justify-between border border-gray-300 p-3 rounded cursor-pointer hover:border-black transition bg-white">
+                            <label class="flex items-center justify-between border border-gray-300 p-3 rounded cursor-pointer hover:border-black transition bg-white">
                                 <div class="flex items-center gap-3 text-xs">
                                     <input type="radio" name="delivery_method" value="Standard delivery" checked
                                         onchange="updateShipping(0, 'Free')" class="accent-black">
@@ -172,8 +176,7 @@
                                 <span class="text-xs font-semibold">Free</span>
                             </label>
 
-                            <label
-                                class="flex items-center justify-between border border-gray-300 p-3 rounded cursor-pointer hover:border-black transition bg-white">
+                            <label class="flex items-center justify-between border border-gray-300 p-3 rounded cursor-pointer hover:border-black transition bg-white">
                                 <div class="flex items-center gap-3 text-xs">
                                     <input type="radio" name="delivery_method" value="Express delivery"
                                         onchange="updateShipping(20000, 'Rp20.000')" class="accent-black">
@@ -195,15 +198,11 @@
                         <div class="border border-black rounded-lg bg-white p-5 space-y-4">
                             <div class="flex items-center justify-between">
                                 <div class="flex items-center gap-3">
-<input
-    type="radio"
-    name="payment_method"
-    value="qris"
-    checked
-    required
-    class="accent-black w-4 h-4"
->                                    <span class="text-xs font-bold text-gray-900">QRIS</span>
+                                    <input type="radio" name="payment_method" value="qris" checked required
+                                        class="accent-black w-4 h-4">
+                                    <span class="text-xs font-bold text-gray-900">QRIS</span>
                                 </div>
+
                                 <svg class="w-5 h-5 text-gray-800" fill="none" stroke="currentColor"
                                     stroke-width="1.5" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round"
@@ -212,10 +211,11 @@
                                         d="M6.75 6.75h.008v.008H6.75V6.75zm0 9.75h.008v.008H6.75v-.008zm9.75-9.75h.008v.008H16.5V6.75zM13.5 13.5h2.25v2.25H13.5v-2.25zm0 3h.75v.75h-.75v-.75zm3-3h.75v.75h-.75v-.75zm0 3h.75v3h-3v-.75h2.25v-2.25z" />
                                 </svg>
                             </div>
+
                             <p class="text-[11px] text-gray-600 pl-7">
-                                Scan one QR code with any e-wallet or mobile banking app — GoPay, OVO, DANA, ShopeePay, or
-                                your bank's app.
+                                Scan one QR code with any e-wallet or mobile banking app — GoPay, OVO, DANA, ShopeePay, or your bank's app.
                             </p>
+
                             <div class="bg-gray-100 rounded p-3 flex items-start gap-2.5 ml-7">
                                 <svg class="w-4 h-4 text-gray-500 mt-0.5 flex-shrink-0" fill="none"
                                     stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
@@ -229,7 +229,7 @@
                         </div>
                     </div>
 
-                    <!-- Tombol Submit Form -->
+                    <!-- Submit -->
                     <div class="pt-4">
                         <button type="submit"
                             class="w-full bg-black text-white py-4 rounded text-xs font-medium hover:bg-gray-800 transition active:scale-95 text-center shadow-md cursor-pointer">
@@ -238,17 +238,14 @@
                     </div>
                 </form>
             @endguest
-
         </div>
 
-        <!-- KOLOM KANAN: ORDER SUMMARY -->
+        <!-- ORDER SUMMARY -->
         <div class="lg:col-span-5 order-1 lg:order-2">
             <div class="bg-white border border-gray-200 rounded-xl p-6 sticky top-6 space-y-6 shadow-sm">
                 <h3 class="text-sm font-semibold border-b border-gray-100 pb-3">Order Summary</h3>
 
-                <div id="checkout-items-list" class="space-y-4 max-h-[320px] overflow-y-auto pr-1">
-                    <!-- Javascript will populate this -->
-                </div>
+                <div id="checkout-items-list" class="space-y-4 max-h-[320px] overflow-y-auto pr-1"></div>
 
                 <div class="border-t border-gray-100 pt-4 space-y-2 text-xs">
                     <div class="flex justify-between text-gray-500">
@@ -279,16 +276,16 @@
         &copy; 2026 ASYART.MERCH. All rights reserved.
     </footer>
 
-
     <script>
         let currentSubtotal = 0;
         let currentShippingCost = 0;
 
-        document.addEventListener('DOMContentLoaded', function() {
+        const checkoutItems = @json($items);
+
+        document.addEventListener('DOMContentLoaded', function () {
             renderCheckoutSummary();
         });
 
-        // Dipanggil oleh tombol Continue as guest.
         function proceedAsGuest() {
             const emailInput = document.getElementById('guest-email');
             const email = emailInput.value.trim();
@@ -299,7 +296,6 @@
                 return;
             }
 
-            // Guest checkout belum tersedia di form backend saat ini.
             alert(
                 'Fitur guest checkout belum terhubung ke proses pemesanan. ' +
                 'Silakan login terlebih dahulu untuk melanjutkan.'
@@ -308,14 +304,14 @@
             window.location.href = "{{ route('login') }}";
         }
 
-        // Data keranjang dikirim oleh CheckoutController dari database.
-        const checkoutItems = @json($items);
-
         function escapeHtml(value) {
             return String(value ?? '').replace(/[&<>"']/g, function (char) {
                 return ({
-                    '&': '&amp;', '<': '&lt;', '>': '&gt;',
-                    '"': '&quot;', "'": '&#039;'
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#039;'
                 })[char];
             });
         }
@@ -323,6 +319,7 @@
         function renderCheckoutSummary() {
             const container = document.getElementById('checkout-items-list');
             const subtotalEl = document.getElementById('summary-subtotal');
+
             if (!container) return;
 
             currentSubtotal = 0;
@@ -339,7 +336,9 @@
                 const price = Number(item.harga) || 0;
                 const qty = Math.max(1, Number(item.qty) || 1);
                 const lineTotal = price * qty;
+
                 currentSubtotal += lineTotal;
+
                 const image = escapeHtml(item.gambar || '');
                 const name = escapeHtml(item.nama || 'Produk');
                 const color = escapeHtml(item.warna || '-');
@@ -358,47 +357,38 @@
                     </div>`;
             }).join('');
 
-            if (subtotalEl) subtotalEl.innerText = `Rp${currentSubtotal.toLocaleString('id-ID')}`;
+            if (subtotalEl) {
+                subtotalEl.innerText = `Rp${currentSubtotal.toLocaleString('id-ID')}`;
+            }
+
             updateTotalDisplay();
         }
 
-        // Update ongkir saat metode pengiriman diganti.
         function updateShipping(cost, labelText) {
             currentShippingCost = Number(cost) || 0;
 
             const shippingEl = document.getElementById('summary-shipping');
-
             if (shippingEl) shippingEl.innerText = labelText;
 
             updateTotalDisplay();
         }
 
-        // Update total checkout dan tombol pembayaran.
+        function updateTotalDisplay() {
+            const grandTotal = currentSubtotal + currentShippingCost;
+            const formattedTotal = `Rp${grandTotal.toLocaleString('id-ID')}`;
 
-       function updateTotalDisplay() {
-    const grandTotal = currentSubtotal + currentShippingCost;
+            const subtotalEl = document.getElementById('summary-subtotal');
+            const totalEl = document.getElementById('summary-total');
+            const btnTotalEl = document.getElementById('btn-total-price');
 
-    const formatRupiah = (angka) =>
-        `Rp${angka.toLocaleString('id-ID')}`;
+            if (subtotalEl) {
+                subtotalEl.innerText = `Rp${currentSubtotal.toLocaleString('id-ID')}`;
+            }
 
-    const subtotalEl = document.getElementById('summary-subtotal');
-    const totalEl = document.getElementById('summary-total');
-    const btnTotalEl = document.getElementById('btn-total-price');
-
-    if (subtotalEl) {
-        subtotalEl.innerText = formatRupiah(currentSubtotal);
-    }
-
-    if (totalEl) {
-        totalEl.innerText = formatRupiah(grandTotal);
-    }
-
-    if (btnTotalEl) {
-        btnTotalEl.innerText = formatRupiah(grandTotal);
-    }
-}
+            if (totalEl) totalEl.innerText = formattedTotal;
+            if (btnTotalEl) btnTotalEl.innerText = formattedTotal;
+        }
     </script>
 
 </body>
-
 </html>

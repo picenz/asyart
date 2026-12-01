@@ -10,6 +10,15 @@
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 
+@php
+    // =========================================================================
+    // FLAG STATUS ORDER USER UNTUK PRODUK INI (Siap di-config BE / Controller)
+    // - true  : user sudah pernah memesan produk ini -> boleh akses Write a review
+    // - false : user belum pernah memesan produk ini -> muncul popup saat klik Write a review
+    // =========================================================================
+    $hasOrdered = $hasOrdered ?? false;
+@endphp
+
 <body class="bg-white text-gray-900 font-sans relative overflow-x-hidden">
 
     <!-- SEARCH BACKDROP (Z-INDEX 40 SUPAYA MENAHAN KLIK LAYAR BELAKANG) -->
@@ -211,7 +220,7 @@
                 </div>
 
                 <!-- KANAN: INFORMASI & AKSI PRODUK -->
-                <div class="space-y-6 text-xs text-gray-800">
+                <div id="product-purchase-section" class="space-y-6 text-xs text-gray-800">
                     <div>
                         <h1 class="text-2xl md:text-3xl font-serif font-medium text-gray-900 mb-1">
                             {{ $product['nama'] }}
@@ -224,8 +233,8 @@
                     <!-- Rating Review -->
                     <div class="flex items-center gap-2 pb-4 border-b border-gray-100">
                         <div class="flex text-black">★★★★★</div>
-                        <span class="font-semibold text-gray-900 text-xs">4.9</span>
-                        <span class="text-gray-400 text-[11px]">(128 reviews)</span>
+                        <span id="product-avg-rating-badge" class="font-semibold text-gray-900 text-xs">4.9</span>
+                        <span id="product-review-count-badge" class="text-gray-400 text-[11px]">(128 reviews)</span>
                     </div>
 
                     <!-- Pilih Warna (Colour) -->
@@ -314,21 +323,19 @@
             </div>
         </div>
 
-        <!-- SECTION 1: RATINGS & REVIEWS (ACAK DINAMIS) -->
-        <div class="border-t border-gray-200 pt-12 space-y-8">
-            <h2 class="text-xl md:text-2xl font-serif font-medium">Ratings & reviews</h2>
-
             <div
                 class="grid grid-cols-1 md:grid-cols-3 gap-8 items-start bg-gray-50 p-6 rounded-xl border border-gray-100">
                 <div class="space-y-3">
                     <div class="flex items-baseline gap-3">
-                        <span class="text-4xl font-bold font-serif">4.9</span>
+                        <span id="section-avg-rating" class="text-4xl font-bold font-serif">4.9</span>
                         <div class="text-black">★★★★★</div>
                     </div>
-                    <p class="text-xs text-gray-500">Based on 128 verified customer reviews</p>
-                    <button type="button" onclick="alert('Form tulis ulasan akan segera dibuka!')"
-                        class="border border-black bg-black text-white px-5 py-2.5 rounded text-xs font-medium hover:bg-gray-800 transition">
-                        Write a review
+                    <p id="section-review-count" class="text-xs text-gray-500">Based on 128 verified customer reviews
+                    </p>
+                    <p id="review-order-status-note" class="text-[11px] text-gray-500 leading-relaxed"></p>
+                    <button type="button" onclick="openAllRatingsModal()"
+                        class="text-xs font-medium text-gray-900 underline hover:opacity-75 transition cursor-pointer">
+                        Lihat semua rating (1–5 ★)
                     </button>
                 </div>
 
@@ -343,10 +350,51 @@
         </div>
     </main>
 
+    <!-- MODAL VIEW ALL RATINGS ALA SHOPEE (BINTANG 1 - 5 PER PRODUK) -->
+    <div id="all-ratings-modal"
+        class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4 backdrop-blur-[1px]">
+        <div
+            class="w-full max-w-2xl max-h-[88vh] bg-white rounded-xl border border-gray-200 shadow-2xl flex flex-col overflow-hidden">
+
+            <!-- Header Modal -->
+            <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between gap-4">
+                <div>
+                    <h3 id="modal-ratings-title" class="text-base font-semibold text-gray-900">
+                        Semua Rating & Ulasan — {{ $product['nama'] }}
+                    </h3>
+                    <p id="modal-ratings-subtitle" class="text-xs text-gray-500">
+                        Menampilkan seluruh rating produk ini dari bintang 5 sampai bintang 1
+                    </p>
+                </div>
+                <button type="button" onclick="closeAllRatingsModal()"
+                    class="rounded-lg px-2.5 py-1 text-sm font-medium text-gray-500 hover:bg-gray-100 hover:text-black transition cursor-pointer">
+                    ✕
+                </button>
+            </div>
+
+            <!-- Filter Tab Bintang 1 - 5 ala Shopee -->
+            <div class="px-6 py-4 bg-gray-50 border-b border-gray-100">
+                <div id="star-filter-container" class="flex flex-wrap items-center gap-2">
+                    <!-- Dirender dinamis lewat JS sesuai jumlah rating tiap bintang pada produk ini -->
+                </div>
+            </div>
+
+            <!-- Daftar Semua Rating Produk -->
+            <div id="all-ratings-modal-list" class="p-6 overflow-y-auto divide-y divide-gray-100 space-y-4">
+                <!-- Dirender dinamis lewat JS -->
+            </div>
+        </div>
+    </div>
+
     <!-- SCRIPT JAVASCRIPT MASTER UTAMA -->
     <script>
-       // Data varian dan stok langsung dari database Laravel
+// =====================================================
+// DATA PRODUK DARI DATABASE LARAVEL
+// =====================================================
 const productVariants = @json($product['variants'] ?? []);
+
+const hasOrderedProduct = @json($hasOrdered);
+const reviewPageUrl = @json(route('product.reviews', ['id' => $product['id']]));
 
 let selectedColor = 'Black';
 let selectedSize = null;
@@ -354,39 +402,222 @@ let quantity = 1;
 let maxStock = 0;
 let scrollPosition = 0;
 let recentSearches = ['Long Sleeve', 'Baby tee', 'Baby tee Bang Windah'];
+let productNameCurrent = @json($product['nama']);
+let activeStarFilter = 'all';
 
-        // Pool Data Ulasan & Rekomendasi
-        const poolReviews = [{
-                nama: "Rizky Pratama",
-                waktu: "2 days ago",
-                bintang: "★★★★★",
-                teks: "Bahan kaosnya tebel tapi adem banget dipake seharian, sablonannya juga rapi parah!"
-            },
-            {
-                nama: "Dinda Kirana",
-                waktu: "1 week ago",
-                bintang: "★★★★★",
-                teks: "Pengiriman cepet banget, ukuran M pas di badan, warnanya cakep ga luntur pas dicuci."
-            },
-            {
-                nama: "Fajar Nugraha",
-                waktu: "3 days ago",
-                bintang: "★★★★★",
-                teks: "Mantap jiwa, cutting-an streetwear-nya pas banget di badan. Bakal order warna putihnya juga nih."
-            },
-            {
-                nama: "Siti Rahma",
-                waktu: "5 days ago",
-                bintang: "★★★★☆",
-                teks: "Kualitas sablon mantap, cuma kemarin sempat agak lama di kurir pengiriman."
-            },
-            {
-                nama: "Gilang Ramadhan",
-                waktu: "2 weeks ago",
-                bintang: "★★★★★",
-                teks: "Gokil sih merch-nya Bang Windah, bahan cotton combed-nya beneran premium."
+// =====================================================
+// REVIEW ACCESS
+// =====================================================
+function renderReviewOrderStatusNote() {
+    const noteEl = document.getElementById('review-order-status-note');
+    if (!noteEl) return;
+
+    noteEl.innerText = hasOrderedProduct
+        ? 'Kamu sudah pernah memesan produk ini. Kamu bisa memberikan ulasan.'
+        : 'Ulasan hanya dapat diberikan oleh pelanggan yang sudah memesan produk ini.';
+}
+
+function handleWriteReviewClick() {
+    if (!hasOrderedProduct) {
+        openOrderRequiredModal();
+        return;
+    }
+
+    window.location.href = reviewPageUrl;
+}
+
+function openOrderRequiredModal() {
+    const modal = document.getElementById('order-required-modal');
+    if (!modal) return;
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+
+function closeOrderRequiredModal() {
+    const modal = document.getElementById('order-required-modal');
+    if (!modal) return;
+
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+}
+
+function scrollToPurchaseSection() {
+    closeOrderRequiredModal();
+
+    const target = document.getElementById('product-purchase-section');
+
+    if (target) {
+        target.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start'
+        });
+    }
+}
+
+// =====================================================
+// DATA REVIEW DEMO
+// Catatan: data review ini masih statis, belum dari DB.
+// =====================================================
+function getReviewsForCurrentProduct() {
+    return [
+        {
+            nama: "Rizky Pratama",
+            waktu: "2 days ago",
+            rating: 5,
+            teks: "Bahan kaosnya tebel tapi adem banget dipake seharian, sablonannya juga rapi parah!"
+        },
+        {
+            nama: "Dinda Kirana",
+            waktu: "1 week ago",
+            rating: 5,
+            teks: "Pengiriman cepet banget, ukuran M pas di badan, warnanya cakep ga luntur pas dicuci."
+        },
+        {
+            nama: "Siti Rahma",
+            waktu: "5 days ago",
+            rating: 4,
+            teks: "Kualitas sablon mantap, cuma kemarin sempat agak lama di kurir pengiriman."
+        },
+        {
+            nama: "Fajar Nugraha",
+            waktu: "3 days ago",
+            rating: 3,
+            teks: "Cutting-an streetwear-nya pas, bahan nyaman buat harian."
+        },
+        {
+            nama: "Gilang Ramadhan",
+            waktu: "2 weeks ago",
+            rating: 2,
+            teks: "Pengiriman agak lama dari perkiraan, tapi barang sesuai."
+        },
+        {
+            nama: "Bagas Aditya",
+            waktu: "3 weeks ago",
+            rating: 1,
+            teks: "Kurang pas di bagian ukuran buat gue."
+        }
+    ].sort((a, b) => b.rating - a.rating);
+}
+
+// =====================================================
+// INISIALISASI HALAMAN
+// =====================================================
+
+        function formatStars(rating) {
+            const score = Math.max(1, Math.min(5, parseInt(rating, 10) || 5));
+            return '★'.repeat(score) + '☆'.repeat(5 - score);
+        }
+
+        function openAllRatingsModal() {
+            const modal = document.getElementById('all-ratings-modal');
+            if (!modal) return;
+            activeStarFilter = 'all';
+            renderStarFilterButtons();
+            renderModalRatingsList();
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeAllRatingsModal() {
+            const modal = document.getElementById('all-ratings-modal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function selectStarFilter(starValue) {
+            activeStarFilter = starValue;
+            renderStarFilterButtons();
+            renderModalRatingsList();
+        }
+
+        function renderStarFilterButtons() {
+            const container = document.getElementById('star-filter-container');
+            if (!container) return;
+
+            const reviews = getReviewsForCurrentProduct();
+            const counts = {
+                5: 0,
+                4: 0,
+                3: 0,
+                2: 0,
+                1: 0
+            };
+            reviews.forEach((r) => {
+                const score = Math.max(1, Math.min(5, parseInt(r.rating, 10) || 5));
+                counts[score] = (counts[score] || 0) + 1;
+            });
+
+            const buttons = [{
+                    key: 'all',
+                    label: `Semua (${reviews.length})`
+                },
+                {
+                    key: 5,
+                    label: `5 ★ (${counts[5]})`
+                },
+                {
+                    key: 4,
+                    label: `4 ★ (${counts[4]})`
+                },
+                {
+                    key: 3,
+                    label: `3 ★ (${counts[3]})`
+                },
+                {
+                    key: 2,
+                    label: `2 ★ (${counts[2]})`
+                },
+                {
+                    key: 1,
+                    label: `1 ★ (${counts[1]})`
+                },
+            ];
+
+            container.innerHTML = buttons.map((btn) => {
+                const isActive = String(activeStarFilter) === String(btn.key);
+                const cls = isActive ?
+                    'border-black bg-black text-white' :
+                    'border-gray-300 bg-white text-gray-700 hover:border-black';
+                return `
+                    <button type="button" onclick="selectStarFilter(${typeof btn.key === 'string' ? `'${btn.key}'` : btn.key})"
+                        class="rounded-md border px-3 py-1.5 text-xs font-medium transition cursor-pointer ${cls}">
+                        ${btn.label}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderModalRatingsList() {
+            const listContainer = document.getElementById('all-ratings-modal-list');
+            if (!listContainer) return;
+
+            const allReviews = getReviewsForCurrentProduct();
+            const filtered = activeStarFilter === 'all' ?
+                allReviews :
+                allReviews.filter((r) => parseInt(r.rating, 10) === parseInt(activeStarFilter, 10));
+
+            if (filtered.length === 0) {
+                listContainer.innerHTML = `
+                    <p class="text-xs text-gray-400 text-center py-8">
+                        Belum ada ulasan dengan rating ${activeStarFilter} bintang untuk produk ini.
+                    </p>
+                `;
+                return;
             }
-        ];
+
+            listContainer.innerHTML = filtered.map((rev, idx) => `
+                <div class="${idx > 0 ? 'pt-4' : ''} space-y-1.5">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="font-semibold text-gray-900">${rev.nama}</span>
+                        <span class="text-[11px] text-gray-400">${rev.waktu}</span>
+                    </div>
+                    <div class="text-xs text-black tracking-tight">${formatStars(rev.rating)} <span class="text-[11px] text-gray-500 ml-1">(${rev.rating}/5)</span></div>
+                    <p class="text-xs text-gray-600 leading-relaxed">${rev.teks}</p>
+                </div>
+            `).join('');
+        }
 
         const poolProducts = [{
                 id: 0,
@@ -793,7 +1024,8 @@ let recentSearches = ['Long Sleeve', 'Baby tee', 'Baby tee Bang Windah'];
         }
 
         function generateRandomContent() {
-            const shuffledReviews = [...poolReviews].sort(() => 0.5 - Math.random()).slice(0, 2);
+            const productReviews = getReviewsForCurrentProduct();
+            const shuffledReviews = [...productReviews].sort(() => 0.5 - Math.random()).slice(0, 2);
             const reviewContainer = document.getElementById('dynamic-reviews-container');
             if (reviewContainer) {
                 reviewContainer.innerHTML = shuffledReviews.map(rev => `
@@ -802,7 +1034,7 @@ let recentSearches = ['Long Sleeve', 'Baby tee', 'Baby tee Bang Windah'];
                             <span class="font-semibold text-gray-900">${rev.nama}</span>
                             <span class="text-[10px] text-gray-400">${rev.waktu}</span>
                         </div>
-                        <div class="text-black text-xs">${rev.bintang}</div>
+                        <div class="text-black text-xs">${formatStars(rev.rating)}</div>
                         <p class="text-xs text-gray-600">${rev.teks}</p>
                     </div>
                 `).join('');

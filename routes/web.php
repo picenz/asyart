@@ -1,9 +1,8 @@
-
 <?php
 
 use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
-
+use App\Models\Orders;
 use App\Http\Controllers\ApparelController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
@@ -12,11 +11,11 @@ use App\Http\Controllers\Customer\OrderController as CustomerOrderController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\QrisController;
-use App\Http\Controllers\ProductController;
 use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Auth\GoogleAuthController;
+use App\Http\Controllers\ReviewPageController;
 
 /*
 |--------------------------------------------------------------------------
@@ -27,6 +26,9 @@ use App\Http\Controllers\Auth\GoogleAuthController;
 Route::get('/', [ApparelController::class, 'index'])->name('home');
 Route::get('/search', [ApparelController::class, 'search'])->name('search');
 Route::get('/product/{id}', [ApparelController::class, 'show'])->name('product.show');
+
+Route::get('/product/{id}/reviews', [ReviewPageController::class, 'index'])
+    ->name('product.reviews');
 
 /*
 |--------------------------------------------------------------------------
@@ -85,28 +87,26 @@ Route::middleware('auth')->group(function () {
             ->name('cart.clear');
 
         // Checkout & payment
-     // Checkout & payment
-Route::get('/checkout', [CheckoutController::class, 'index'])
-    ->name('checkout');
+        Route::get('/checkout', [CheckoutController::class, 'index'])
+            ->name('checkout');
 
-Route::post('/checkout', [CheckoutController::class, 'store'])
-    ->name('checkout.process');
+        Route::post('/checkout', [CheckoutController::class, 'store'])
+            ->name('checkout.process');
 
-Route::get('/payment', [CheckoutController::class, 'paymentPage'])
-    ->name('payment');
+        Route::get('/payment', [CheckoutController::class, 'paymentPage'])
+            ->name('payment');
 
-// Akses pembayaran berdasarkan ID order
-Route::get('/payment/{id}', [CheckoutController::class, 'paymentPage'])
-    ->name('payment.order');
+        Route::get('/payment/{id}', [CheckoutController::class, 'paymentPage'])
+            ->name('payment.order');
 
-Route::post('/payment/success', [CheckoutController::class, 'demoPaymentSuccess'])
-    ->name('payment.success');
+        Route::post('/payment/success', [CheckoutController::class, 'demoPaymentSuccess'])
+            ->name('payment.success');
 
-Route::post('/payment/upload-proof', [CheckoutController::class, 'uploadProof'])
-    ->name('payment.upload-proof');
+        Route::post('/payment/upload-proof', [CheckoutController::class, 'uploadProof'])
+            ->name('payment.upload-proof');
 
-    Route::post('/payment/{id}/upload-proof', [CheckoutController::class, 'uploadProof'])
-    ->name('payment.upload-proof.order');
+        Route::post('/payment/{id}/upload-proof', [CheckoutController::class, 'uploadProof'])
+            ->name('payment.upload-proof.order');
 
         // Orders
         Route::get('/orders', [CustomerOrderController::class, 'index'])
@@ -118,6 +118,40 @@ Route::post('/payment/upload-proof', [CheckoutController::class, 'uploadProof'])
         Route::get('/profile/orders/{id}', [ProfileController::class, 'orderDetail'])
             ->name('profile.order.detail');
 
+        // Rating pesanan
+        Route::get('/profile/orders/{id}/rating/edit', function ($id) {
+            $order = Orders::where('id', $id)
+                ->where('user_id', auth()->id())
+                ->firstOrFail();
+
+            return view('orders.rating-edit', compact('order'));
+        })->name('orders.rating.edit');
+
+        Route::put('/profile/orders/{id}/rating', function (Request $request, $id) {
+            $order = Orders::where('id', $id)
+                ->where('user_id', auth()->id())
+                ->firstOrFail();
+
+            $request->validate([
+                'rating' => ['required', 'integer', 'min:1', 'max:5'],
+                'review' => ['nullable', 'string', 'max:500'],
+            ]);
+
+            return redirect()
+                ->route('profile.orders')
+                ->with('success', 'Rating pesanan berhasil diperbarui.');
+        })->name('orders.rating.update');
+
+        Route::delete('/profile/orders/{id}/rating', function ($id) {
+            $order = Orders::where('id', $id)
+                ->where('user_id', auth()->id())
+                ->firstOrFail();
+
+            return redirect()
+                ->route('profile.orders')
+                ->with('success', 'Rating pesanan berhasil dihapus.');
+        })->name('orders.rating.destroy');
+
         // Profile
         Route::get('/profile', [ProfileController::class, 'edit'])
             ->name('profile.edit');
@@ -128,7 +162,7 @@ Route::post('/payment/upload-proof', [CheckoutController::class, 'uploadProof'])
         Route::delete('/profile', [ProfileController::class, 'destroy'])
             ->name('profile.destroy');
 
-        // Saved addresses
+        // Saved addresses - menggunakan struktur backend main
         Route::get('/profile/addresses', [ProfileController::class, 'addresses'])
             ->name('profile.addresses');
 
@@ -201,32 +235,38 @@ Route::post('/payment/upload-proof', [CheckoutController::class, 'uploadProof'])
             ->name('products.destroy');
 
         // QRIS
-       // QRIS
-Route::get('/qris', [QrisController::class, 'index'])
-    ->name('qris.index');
+        Route::get('/qris', [QrisController::class, 'index'])
+            ->name('qris.index');
 
-Route::get('/qris/{id}', [QrisController::class, 'show'])
-    ->name('qris.detail');
+        Route::get('/qris/{id}', [QrisController::class, 'show'])
+            ->name('qris.detail');
 
-Route::patch('/qris/{id}/approve', [QrisController::class, 'approve'])
-    ->name('qris.approve');
+        Route::patch('/qris/{id}/approve', [QrisController::class, 'approve'])
+            ->name('qris.approve');
 
-Route::patch('/qris/{id}/reject', [QrisController::class, 'reject'])
-    ->name('qris.reject');
+        Route::patch('/qris/{id}/reject', [QrisController::class, 'reject'])
+            ->name('qris.reject');
+
+        // Ratings
+        Route::get('/ratings', function () {
+            return view('admin.ratings');
+        })->name('ratings.index');
+
         // Settings & account
         Route::get('/settings', [SettingController::class, 'index'])
             ->name('settings.index');
 
         Route::put('/settings', [SettingController::class, 'update'])
             ->name('settings.update');
-Route::get('/account', [AccountController::class, 'index'])
-    ->name('account');
 
-Route::put('/account/profile', [AccountController::class, 'updateProfile'])
-    ->name('account.profile.update');
+        Route::get('/account', [AccountController::class, 'index'])
+            ->name('account');
 
-Route::put('/account/password', [AccountController::class, 'updatePassword'])
-    ->name('account.password.update');e('account');
+        Route::put('/account/profile', [AccountController::class, 'updateProfile'])
+            ->name('account.profile.update');
+
+        Route::put('/account/password', [AccountController::class, 'updatePassword'])
+            ->name('account.password.update');
     });
 });
 

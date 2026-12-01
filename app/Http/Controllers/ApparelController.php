@@ -67,117 +67,133 @@ class ApparelController extends Controller
         return view('home', compact('katalog'));
     }
 
- public function search(Request $request)
-{
-    $keyword = trim($request->input('q', ''));
+    public function search(Request $request)
+    {
+        $keyword = trim($request->input('q', ''));
 
-    $katalog = $this->getCatalog();
+        $katalog = $this->getCatalog();
 
-    // 1. Cari produk yang cocok secara normal
-    $results = $katalog->filter(function ($item) use ($keyword) {
-        if ($keyword === '') {
-            return false;
-        }
-
-        return str_contains(
-            strtolower($item['nama']),
-            strtolower($keyword)
-        ) || str_contains(
-            strtolower($item['kategori'] ?? ''),
-            strtolower($keyword)
-        );
-    })->values();
-
-    // 2. Siapkan rekomendasi berdasarkan kemiripan nama
-    $recommendations = collect();
-    $hasSimilar = false;
-
-    if ($results->isEmpty() && $keyword !== '') {
-
-        $keywordLower = strtolower($keyword);
-
-        $recommendations = $katalog->map(function ($item) use ($keywordLower) {
-
-            $name = strtolower($item['nama']);
-            $category = strtolower($item['kategori'] ?? '');
-
-            // Pecah nama produk menjadi beberapa kata
-            $words = preg_split('/\s+/', $name);
-
-            $bestScore = 0;
-
-            // Bandingkan keyword dengan nama produk dan setiap katanya
-            foreach (array_merge([$name, $category], $words) as $word) {
-
-                similar_text($keywordLower, $word, $similarity);
-
-                $bestScore = max($bestScore, $similarity);
-
-                // Hitung kemiripan berdasarkan jarak typo
-                $maxLength = max(
-                    strlen($keywordLower),
-                    strlen($word)
-                );
-
-                if ($maxLength > 0) {
-                    $distance = levenshtein($keywordLower, $word);
-
-                    $levenshteinScore = (
-                        1 - ($distance / $maxLength)
-                    ) * 100;
-
-                    $bestScore = max(
-                        $bestScore,
-                        $levenshteinScore
-                    );
-                }
+        // 1. Cari produk yang cocok secara normal
+        $results = $katalog->filter(function ($item) use ($keyword) {
+            if ($keyword === '') {
+                return false;
             }
 
-            $item['similarity'] = $bestScore;
+            return str_contains(
+                strtolower($item['nama']),
+                strtolower($keyword)
+            ) || str_contains(
+                strtolower($item['kategori'] ?? ''),
+                strtolower($keyword)
+            );
+        })->values();
 
-            return $item;
+        // 2. Siapkan rekomendasi berdasarkan kemiripan nama
+        $recommendations = collect();
+        $hasSimilar = false;
 
-        })
-        ->filter(function ($item) {
-            // Minimal kemiripan 55%
-            return $item['similarity'] >= 55;
-        })
-        ->sortByDesc('similarity')
-        ->take(4)
-        ->values();
+        if ($results->isEmpty() && $keyword !== '') {
+            $keywordLower = strtolower($keyword);
 
-        $hasSimilar = $recommendations->isNotEmpty();
+            $recommendations = $katalog->map(function ($item) use ($keywordLower) {
+                $name = strtolower($item['nama']);
+                $category = strtolower($item['kategori'] ?? '');
+
+                $words = preg_split('/\s+/', $name);
+                $bestScore = 0;
+
+                foreach (array_merge([$name, $category], $words) as $word) {
+                    similar_text($keywordLower, $word, $similarity);
+
+                    $bestScore = max($bestScore, $similarity);
+
+                    $maxLength = max(
+                        strlen($keywordLower),
+                        strlen($word)
+                    );
+
+                    if ($maxLength > 0) {
+                        $distance = levenshtein($keywordLower, $word);
+
+                        $levenshteinScore = (
+                            1 - ($distance / $maxLength)
+                        ) * 100;
+
+                        $bestScore = max(
+                            $bestScore,
+                            $levenshteinScore
+                        );
+                    }
+                }
+
+                $item['similarity'] = $bestScore;
+
+                return $item;
+            })
+                ->filter(function ($item) {
+                    return $item['similarity'] >= 55;
+                })
+                ->sortByDesc('similarity')
+                ->take(4)
+                ->values();
+
+            $hasSimilar = $recommendations->isNotEmpty();
+        }
+
+        // 3. Kalau tidak ada kemiripan, tampilkan rekomendasi acak
+        if ($results->isEmpty() && $recommendations->isEmpty()) {
+            $recommendations = $katalog
+                ->shuffle()
+                ->take(4)
+                ->values();
+        }
+
+        // 4. Kirim data ke Blade
+        return view('search', [
+            'query' => $keyword,
+            'results' => $results,
+            'recommendations' => $recommendations,
+            'hasSimilar' => $hasSimilar,
+        ]);
     }
-
-    // 3. Kalau tidak ada kemiripan, tampilkan rekomendasi acak
-    if ($results->isEmpty() && $recommendations->isEmpty()) {
-        $recommendations = $katalog
-            ->shuffle()
-            ->take(4)
-            ->values();
-    }
-
-    // 4. Kirim data ke Blade
-    return view('search', [
-        'query' => $keyword,
-        'results' => $results,
-        'recommendations' => $recommendations,
-        'hasSimilar' => $hasSimilar,
-    ]);
-}
 
     public function cart()
     {
         return view('cart');
     }
 
-    public function show($id)
-    {
-        $product = $this->getCatalog()
-            ->firstWhere('id', (int) $id);
+ public function show($id)
+{
+    $catalog = $this->getCatalog();
 
-        abort_if(!$product, 404);
+    $product = $catalog->firstWhere('id', (int) $id);
 
-        return view('detail-product', compact('product'));
+    abort_if(!$product, 404);
+
+    $recommendedProducts = $catalog
+        ->where('id', '!=', (int) $id)
+        ->take(4)
+        ->values();
+
+    $hasOrdered = false;
+
+    if (auth()->check()) {
+        $hasOrdered = \App\Models\OrderItem::where('product_id', $product['id'])
+            ->whereHas('order', function ($query) {
+                $query->where('user_id', auth()->id())
+                    ->whereHas('payment', function ($paymentQuery) {
+                        $paymentQuery
+                            ->where('status', 'paid')
+                            ->whereNotNull('verified_at');
+                    });
+            })
+            ->exists();
     }
+
+    return view('detail-product', compact(
+        'product',
+        'recommendedProducts',
+        'hasOrdered'
+    ));
+}
 }

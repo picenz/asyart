@@ -3,12 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Models\Address;
 use App\Models\Orders;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use App\Models\Address;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\View\View;
 
@@ -33,6 +33,7 @@ class ProfileController extends Controller
         ]);
     }
 
+    // Menampilkan daftar alamat
     public function addresses(Request $request): View
     {
         $addresses = Address::where('user_id', $request->user()->id)
@@ -40,12 +41,13 @@ class ProfileController extends Controller
             ->latest()
             ->get();
 
-        return view('profile.addresses', [
+        return view('addresses', [
             'user' => $request->user(),
             'addresses' => $addresses,
         ]);
     }
 
+    // Update profil user
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
         $user = $request->user();
@@ -67,6 +69,7 @@ class ProfileController extends Controller
             ->with('status', 'profile-updated');
     }
 
+    // Hapus akun user
     public function destroy(Request $request): RedirectResponse
     {
         $request->validateWithBag('userDeletion', [
@@ -84,145 +87,162 @@ class ProfileController extends Controller
         return Redirect::to('/');
     }
 
-   public function create(): View
-{
+    // Menampilkan form tambah alamat
+    public function create(): View
+    {
+        return view('profile.addresses-create');
+    }
 
-    return view('profile.addresses-create');
-}
+    // Menampilkan form edit alamat
+    public function editAddress(Request $request, Address $address): View
+    {
+        $address = $request->user()->addresses()
+            ->findOrFail($address->id);
 
-public function editAddress(Request $request, Address $address): View
-{
-    $address = $request->user()->addresses()
-        ->findOrFail($address->id);
+        return view('profile.edit-address', compact('address'));
+    }
 
-    return view('profile.addresses-edit', compact('address'));
-}
-
-public function storeAddress(Request $request): RedirectResponse
-{
-    $data = $request->validate([
-        'recipient_name' => ['required', 'string', 'max:255'],
-        'address_label' => ['required', 'string', 'max:50'],
-        'street_address' => ['required', 'string'],
-        'city' => ['required', 'string', 'max:100'],
-        'province' => ['required', 'string', 'max:100'],
-        'postal_code' => ['required', 'string', 'max:10'],
-        'country' => ['required', 'string', 'max:100'],
-        'phone_number' => ['required', 'string', 'max:20'],
-        'is_default' => ['nullable', 'boolean'],
-    ]);
-
-    $user = $request->user();
-
-    DB::transaction(function () use ($data, $user) {
-        $isDefault = !empty($data['is_default'])
-            || !$user->addresses()->exists();
-
-        if ($isDefault) {
-            $user->addresses()->update(['is_default' => false]);
-        }
-
-        $user->addresses()->create([
-            'recipient_name' => $data['recipient_name'],
-            'label' => $data['address_label'],
-            'phone' => $data['phone_number'],
-            'address' => $data['street_address'],
-            'city' => $data['city'],
-            'province' => $data['province'],
-            'postal_code' => $data['postal_code'],
-            'country' => $data['country'],
-            'is_default' => $isDefault,
+    // Menyimpan alamat baru
+    public function storeAddress(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'recipient_name' => ['required', 'string', 'max:255'],
+            'address_name' => ['required', 'string', 'max:50'],
+            'full_address' => ['required', 'string'],
+            'city' => ['required', 'string', 'max:100'],
+            'province' => ['required', 'string', 'max:100'],
+            'postal_code' => ['required', 'string', 'max:10'],
+            'country' => ['required', 'string', 'max:100'],
+            'phone' => ['required', 'string', 'max:20'],
+            'is_default' => ['nullable', 'boolean'],
         ]);
-    });
 
-    return redirect()->route('profile.addresses')
-        ->with('success', 'Address saved successfully.');
-}
+        $user = $request->user();
 
-public function updateAddress(Request $request, Address $address): RedirectResponse
-{
-    $address = $request->user()->addresses()->findOrFail($address->id);
+        DB::transaction(function () use ($data, $user) {
+            $isDefault = !empty($data['is_default'])
+                || !$user->addresses()->exists();
 
-    $data = $request->validate([
-        'recipient_name' => ['required', 'string', 'max:255'],
-        'address_label' => ['required', 'string', 'max:50'],
-        'street_address' => ['required', 'string'],
-        'city' => ['required', 'string', 'max:100'],
-        'province' => ['required', 'string', 'max:100'],
-        'postal_code' => ['required', 'string', 'max:10'],
-        'country' => ['required', 'string', 'max:100'],
-        'phone_number' => ['required', 'string', 'max:20'],
-        'is_default' => ['nullable', 'boolean'],
-    ]);
+            if ($isDefault) {
+                $user->addresses()->update([
+                    'is_default' => false,
+                ]);
+            }
 
-    DB::transaction(function () use ($data, $address, $request) {
-        $isDefault = !empty($data['is_default']);
+            $user->addresses()->create([
+                'recipient_name' => $data['recipient_name'],
+                'label' => $data['address_name'],
+                'address' => $data['full_address'],
+                'city' => $data['city'],
+                'province' => $data['province'],
+                'postal_code' => $data['postal_code'],
+                'country' => $data['country'],
+                'phone' => $data['phone'],
+                'is_default' => $isDefault,
+            ]);
+        });
 
-        if ($isDefault) {
+        return redirect()->route('profile.addresses')
+            ->with('success', 'Address saved successfully.');
+    }
+
+    // Update alamat
+    public function updateAddress(Request $request, Address $address): RedirectResponse
+    {
+        $address = $request->user()->addresses()
+            ->findOrFail($address->id);
+
+        $data = $request->validate([
+            'recipient_name' => ['required', 'string', 'max:255'],
+            'address_name' => ['required', 'string', 'max:50'],
+            'full_address' => ['required', 'string'],
+            'city' => ['required', 'string', 'max:100'],
+            'province' => ['required', 'string', 'max:100'],
+            'postal_code' => ['required', 'string', 'max:10'],
+            'country' => ['required', 'string', 'max:100'],
+            'phone' => ['required', 'string', 'max:20'],
+            'is_default' => ['nullable', 'boolean'],
+        ]);
+
+        DB::transaction(function () use ($data, $address, $request) {
+            // Jika checkbox dicentang, jadikan alamat ini sebagai default.
+            // Jika tidak dicentang, status default sebelumnya tetap dipertahankan.
+            $isDefault = !empty($data['is_default'])
+                ? true
+                : $address->is_default;
+
+            if ($isDefault) {
+                $request->user()->addresses()
+                    ->where('id', '!=', $address->id)
+                    ->update(['is_default' => false]);
+            }
+
+            $address->update([
+                'recipient_name' => $data['recipient_name'],
+                'label' => $data['address_name'],
+                'address' => $data['full_address'],
+                'city' => $data['city'],
+                'province' => $data['province'],
+                'postal_code' => $data['postal_code'],
+                'country' => $data['country'],
+                'phone' => $data['phone'],
+                'is_default' => $isDefault,
+            ]);
+        });
+
+        return redirect()->route('profile.addresses')
+            ->with('success', 'Address updated successfully.');
+    }
+
+    // Hapus alamat
+    public function deleteAddress(Request $request, Address $address): RedirectResponse
+    {
+        $address = $request->user()->addresses()
+            ->findOrFail($address->id);
+
+        DB::transaction(function () use ($address, $request) {
+            $wasDefault = $address->is_default;
+
+            $address->delete();
+
+            // Jika alamat default dihapus, pilih alamat terbaru sebagai default.
+            if ($wasDefault) {
+                $request->user()->addresses()
+                    ->latest()
+                    ->first()
+                    ?->update(['is_default' => true]);
+            }
+        });
+
+        return redirect()->route('profile.addresses')
+            ->with('success', 'Address deleted successfully.');
+    }
+
+    // Mengatur alamat default
+    public function setDefaultAddress(Request $request, Address $address): RedirectResponse
+    {
+        $address = $request->user()->addresses()
+            ->findOrFail($address->id);
+
+        DB::transaction(function () use ($request, $address) {
             $request->user()->addresses()
-                ->where('id', '!=', $address->id)
                 ->update(['is_default' => false]);
-        }
 
-        $address->update([
-            'recipient_name' => $data['recipient_name'],
-            'label' => $data['address_label'],
-            'phone' => $data['phone_number'],
-            'address' => $data['street_address'],
-            'city' => $data['city'],
-            'province' => $data['province'],
-            'postal_code' => $data['postal_code'],
-            'country' => $data['country'],
-            'is_default' => $isDefault,
-        ]);
-    });
+            $address->update(['is_default' => true]);
+        });
 
-    return redirect()->route('profile.addresses')
-        ->with('success', 'Address updated successfully.');
-}
+        return redirect()->route('profile.addresses')
+            ->with('success', 'Default address updated successfully.');
+    }
 
-public function deleteAddress(Request $request, Address $address): RedirectResponse
-{
-    $address = $request->user()->addresses()->findOrFail($address->id);
+    // Detail pesanan customer
+    public function orderDetail($id)
+    {
+        $order = Orders::with('payment')
+            ->where('id', $id)
+            ->where('user_id', auth()->id())
+            ->firstOrFail();
 
-    DB::transaction(function () use ($address, $request) {
-        $wasDefault = $address->is_default;
-
-        $address->delete();
-
-        if ($wasDefault) {
-            $request->user()->addresses()
-                ->latest()
-                ->first()
-                ?->update(['is_default' => true]);
-        }
-    });
-
-    return redirect()->route('profile.addresses')
-        ->with('success', 'Address deleted successfully.');
-}
-
-public function setDefaultAddress(Request $request, Address $address): RedirectResponse
-{
-    $address = $request->user()->addresses()->findOrFail($address->id);
-
-    DB::transaction(function () use ($request, $address) {
-        $request->user()->addresses()
-            ->update(['is_default' => false]);
-
-        $address->update(['is_default' => true]);
-    });
-
-    return redirect()->route('profile.addresses')
-        ->with('success', 'Default address updated successfully.');
-}
-  public function orderDetail($id)
-{
-    $order = Orders::with('payment')
-        ->where('id', $id)
-        ->where('user_id', auth()->id())
-        ->firstOrFail();
-
-    return view('profile.order-detail', compact('order'));
-}
+        return view('profile.order-detail', compact('order'));
+    }
 }
