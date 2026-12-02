@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use App\Models\OrderItem;
 use Illuminate\Http\Request;
 
 class ApparelController extends Controller
@@ -35,6 +36,7 @@ class ApparelController extends Controller
                     );
                 });
 
+                $primaryImage = $product->images->first();
                 $firstVariant = $product->variants->first();
 
                 return [
@@ -44,8 +46,14 @@ class ApparelController extends Controller
                     'harga' => $firstVariant
                         ? 'Rp' . number_format($firstVariant->price, 0, ',', '.')
                         : 'Harga belum tersedia',
-                    'gambar_hitam' => $blackImage ? basename($blackImage->image_path) : null,
-                    'gambar_putih' => $whiteImage ? basename($whiteImage->image_path) : null,
+
+                    'gambar_hitam' => $blackImage
+                        ? basename($blackImage->image_path)
+                        : ($primaryImage ? basename($primaryImage->image_path) : null),
+
+                    'gambar_putih' => $whiteImage
+                        ? basename($whiteImage->image_path)
+                        : ($primaryImage ? basename($primaryImage->image_path) : null),
 
                     'variants' => $product->variants->map(function ($variant) {
                         return [
@@ -69,7 +77,9 @@ class ApparelController extends Controller
 
     public function search(Request $request)
     {
-        $keyword = trim($request->input('q', ''));
+        // Batasi panjang query maksimal 100 karakter
+        $rawQuery = (string) $request->input('q', '');
+        $keyword = trim(mb_substr($rawQuery, 0, 100));
 
         $katalog = $this->getCatalog();
 
@@ -88,7 +98,7 @@ class ApparelController extends Controller
             );
         })->values();
 
-        // 2. Siapkan rekomendasi berdasarkan kemiripan nama
+        // 2. Rekomendasi berdasarkan kemiripan nama (fuzzy / typo tolerance)
         $recommendations = collect();
         $hasSimilar = false;
 
@@ -103,8 +113,11 @@ class ApparelController extends Controller
                 $bestScore = 0;
 
                 foreach (array_merge([$name, $category], $words) as $word) {
-                    similar_text($keywordLower, $word, $similarity);
+                    if ($word === '') {
+                        continue;
+                    }
 
+                    similar_text($keywordLower, $word, $similarity);
                     $bestScore = max($bestScore, $similarity);
 
                     $maxLength = max(
@@ -112,7 +125,11 @@ class ApparelController extends Controller
                         strlen($word)
                     );
 
-                    if ($maxLength > 0) {
+                    if (
+                        $maxLength > 0 &&
+                        strlen($keywordLower) <= 255 &&
+                        strlen($word) <= 255
+                    ) {
                         $distance = levenshtein($keywordLower, $word);
 
                         $levenshteinScore = (
@@ -154,6 +171,7 @@ class ApparelController extends Controller
             'results' => $results,
             'recommendations' => $recommendations,
             'hasSimilar' => $hasSimilar,
+            'katalog' => $katalog,
         ]);
     }
 
@@ -162,38 +180,38 @@ class ApparelController extends Controller
         return view('cart');
     }
 
- public function show($id)
-{
-    $catalog = $this->getCatalog();
+    public function show($id)
+    {
+        $catalog = $this->getCatalog();
 
-    $product = $catalog->firstWhere('id', (int) $id);
+        $product = $catalog->firstWhere('id', (int) $id);
 
-    abort_if(!$product, 404);
+        abort_if(!$product, 404);
 
-    $recommendedProducts = $catalog
-        ->where('id', '!=', (int) $id)
-        ->take(4)
-        ->values();
+        $recommendedProducts = $catalog
+            ->where('id', '!=', (int) $id)
+            ->take(4)
+            ->values();
 
-    $hasOrdered = false;
+        $hasOrdered = false;
 
-    if (auth()->check()) {
-        $hasOrdered = \App\Models\OrderItem::where('product_id', $product['id'])
-            ->whereHas('order', function ($query) {
-                $query->where('user_id', auth()->id())
-                    ->whereHas('payment', function ($paymentQuery) {
-                        $paymentQuery
-                            ->where('status', 'paid')
-                            ->whereNotNull('verified_at');
-                    });
-            })
-            ->exists();
+        if (auth()->check()) {
+            $hasOrdered = OrderItem::where('product_id', $product['id'])
+                ->whereHas('order', function ($query) {
+                    $query->where('user_id', auth()->id())
+                        ->whereHas('payment', function ($paymentQuery) {
+                            $paymentQuery
+                                ->where('status', 'paid')
+                                ->whereNotNull('verified_at');
+                        });
+                })
+                ->exists();
+        }
+
+        return view('detail-product', compact(
+            'product',
+            'recommendedProducts',
+            'hasOrdered'
+        ));
     }
-
-    return view('detail-product', compact(
-        'product',
-        'recommendedProducts',
-        'hasOrdered'
-    ));
-}
 }

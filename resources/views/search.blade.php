@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="id">
 
@@ -26,7 +27,9 @@
 
                 <!-- DESKTOP SEARCH -->
                 <div class="hidden md:block w-[450px] relative">
-                    <form action="{{ route('search') }}" method="GET" class="relative flex items-center">
+                    <form action="{{ route('search') }}" method="GET"
+                        onsubmit="handleSearchSubmit(this)" class="relative flex items-center">
+
                         <span class="absolute inset-y-0 left-3 flex items-center text-gray-400">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -40,16 +43,19 @@
                             oninput="handleSearchInput()"
                             class="w-full bg-gray-50 border border-gray-200 rounded-md pl-9 pr-8 py-2 text-sm focus:outline-none focus:border-black transition">
 
-                        <button type="button" id="clear-search-btn" onclick="clearSearchInput()"
+                        <button type="button" id="clear-search-btn"
+                            onclick="clearSearchInput()"
                             class="absolute inset-y-0 right-3 hidden items-center text-gray-400 hover:text-black text-sm font-bold">
                             ×
                         </button>
                     </form>
                 </div>
 
-                <div class="hidden md:flex items-center gap-3">
+                <!-- CART & HOME -->
+                <div class="hidden md:flex items-center gap-4">
                     <a href="{{ route('cart.page') }}"
-                        class="relative hover:opacity-75 transition mr-2">
+                        class="relative hover:opacity-75 transition duration-150 mr-2">
+
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
                                 d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
@@ -66,12 +72,34 @@
                         Home
                     </a>
                 </div>
+
+                <!-- MOBILE CART -->
+                <div class="flex items-center gap-2 md:hidden">
+                    <a href="{{ route('cart.page') }}" class="relative">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                        </svg>
+
+                        <span id="cart-count-mobile"
+                            class="absolute -top-1 -right-2 text-[10px] bg-black text-white rounded-full w-4 h-4 flex items-center justify-center font-medium">
+                            {{ auth()->check() && auth()->user()->role === 'customer' ? \App\Models\CartItem::where('user_id', auth()->id())->sum('quantity') : 0 }}
+                        </span>
+                    </a>
+
+                    <a href="{{ route('home') }}"
+                        class="text-xs font-medium border border-black px-3 py-1.5 rounded">
+                        Home
+                    </a>
+                </div>
             </div>
         </nav>
 
         <!-- MOBILE SEARCH -->
         <div class="px-4 py-2 md:hidden bg-white border-t border-gray-100">
-            <form action="{{ route('search') }}" method="GET" class="w-full relative">
+            <form action="{{ route('search') }}" method="GET"
+                onsubmit="handleSearchSubmit(this)" class="w-full relative">
+
                 <div class="relative flex items-center">
                     <span class="absolute inset-y-0 left-3 flex items-center text-gray-400">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -86,7 +114,8 @@
                         oninput="handleSearchInput()"
                         class="w-full bg-gray-50 border border-gray-200 rounded-md pl-9 pr-8 py-2 text-sm focus:outline-none focus:border-black transition">
 
-                    <button type="button" id="clear-search-btn-mobile" onclick="clearSearchInput()"
+                    <button type="button" id="clear-search-btn-mobile"
+                        onclick="clearSearchInput()"
                         class="absolute inset-y-0 right-3 hidden items-center text-gray-400 hover:text-black text-sm font-bold">
                         ×
                     </button>
@@ -100,6 +129,7 @@
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 text-xs text-gray-800">
 
+                <!-- SUGGESTIONS -->
                 <div class="space-y-2 md:space-y-3">
                     <h4 class="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
                         Suggestions
@@ -107,17 +137,20 @@
                     <ul id="suggestions-list" class="space-y-1.5 md:space-y-2"></ul>
                 </div>
 
+                <!-- RECENT & POPULAR -->
                 <div class="space-y-3 md:space-y-5">
                     <div>
                         <div class="flex items-center justify-between mb-1.5 md:mb-2">
                             <h4 class="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
                                 Recent Searches
                             </h4>
+
                             <button type="button" onclick="clearAllRecentSearches()"
                                 class="text-[10px] text-gray-400 hover:text-black underline">
                                 Clear
                             </button>
                         </div>
+
                         <ul id="recent-searches-list" class="space-y-1 md:space-y-1.5"></ul>
                     </div>
 
@@ -137,7 +170,7 @@
                                 Short Sleeve
                             </button>
 
-                            <button type="button" onclick="applySearchTag('Baby tee')"
+                            <button type="button" onclick="applySearchTag('Baby Tee')"
                                 class="border border-gray-200 px-2 py-1 rounded text-gray-700 hover:border-black transition">
                                 Baby Tee
                             </button>
@@ -145,13 +178,14 @@
                     </div>
                 </div>
 
+                <!-- PRODUCT PREVIEW -->
                 <div class="space-y-2 md:space-y-3">
                     <div class="flex items-center justify-between">
                         <h4 class="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
                             Products
                         </h4>
-                        <a href="{{ route('search') }}?q={{ urlencode($query ?? '') }}"
-                            onclick="closeSearchOverlay()"
+
+                        <a href="javascript:void(0)" onclick="viewAllResults()"
                             class="text-[10px] text-black font-semibold underline">
                             View all <span id="search-result-count">0</span> results
                         </a>
@@ -160,13 +194,13 @@
                     <div id="search-products-preview"
                         class="space-y-2 max-h-36 md:max-h-48 overflow-y-auto"></div>
                 </div>
-
             </div>
         </div>
     </div>
 
-    <!-- DATA PRODUK UNTUK SEARCH OVERLAY: DIAMBIL DARI BACKEND -->
+    <!-- DATA PRODUK DARI BACKEND -->
     <div id="katalog-grid" class="hidden">
+
         @foreach (($results ?? []) as $item)
             <div class="produk-item"
                 data-nama="{{ $item['nama'] }}"
@@ -186,19 +220,36 @@
                 data-url="{{ route('product.show', $item['id']) }}">
             </div>
         @endforeach
+
     </div>
 
     <!-- SEARCH RESULTS -->
     <main class="max-w-7xl mx-auto px-4 md:px-12 py-8 space-y-8">
 
-        <div>
-            <h1 class="text-2xl md:text-3xl font-serif font-medium mb-2">
-                Search Results for "{{ $query ?? '' }}"
-            </h1>
+        <div class="space-y-4">
 
-            <p class="text-xs text-gray-500">
-                Menampilkan {{ count($results ?? []) }} produk yang sesuai.
-            </p>
+            <div>
+                <a href="{{ route('home') }}"
+                    class="inline-flex items-center gap-1.5 text-xs font-medium text-gray-600 hover:text-black border border-gray-200 hover:border-black px-3 py-1.5 rounded-md transition active:scale-95">
+
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                    </svg>
+
+                    Kembali ke Katalog
+                </a>
+            </div>
+
+            <div>
+                <h1 class="text-2xl md:text-3xl font-serif font-medium mb-2">
+                    Search Results for "{{ $query ?? '' }}"
+                </h1>
+
+                <p class="text-xs text-gray-500">
+                    Menampilkan {{ count($results ?? []) }} produk yang sesuai.
+                </p>
+            </div>
         </div>
 
         @if (!empty($results) && count($results) > 0)
@@ -238,6 +289,7 @@
 
         @else
 
+            <!-- NO RESULTS -->
             <div class="text-center py-12 space-y-4 border border-dashed border-gray-200 rounded-xl bg-gray-50/50">
 
                 <p class="text-sm font-medium text-gray-800">
@@ -252,7 +304,6 @@
                     class="inline-block border border-black bg-black text-white px-6 py-2.5 rounded text-xs font-medium hover:bg-gray-800 transition">
                     Kembali ke Katalog
                 </a>
-
             </div>
 
         @endif
@@ -317,29 +368,184 @@
 
     <!-- SEARCH JAVASCRIPT -->
     <script>
-        let recentSearches = ['Long Sleeve', 'Baby tee', 'Baby tee Bang Windah'];
+        const RECENT_STORAGE_KEY = 'asyart_recent_searches';
+        const SEARCH_URL = @json(route('search'));
+
+        let recentSearches = [];
         let scrollPosition = 0;
 
-        document.addEventListener('DOMContentLoaded', function () {
+        // ---------- RECENT SEARCHES ----------
+
+        function loadRecentSearches() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(RECENT_STORAGE_KEY));
+
+                return Array.isArray(saved)
+                    ? saved.filter(item => typeof item === 'string')
+                    : [];
+            } catch (error) {
+                return [];
+            }
+        }
+
+        function saveRecentSearch(term) {
+            const clean = String(term || '').trim();
+
+            if (!clean) return;
+
+            recentSearches = recentSearches.filter(
+                item => item.toLowerCase() !== clean.toLowerCase()
+            );
+
+            recentSearches.unshift(clean);
+            recentSearches = recentSearches.slice(0, 5);
+
+            localStorage.setItem(
+                RECENT_STORAGE_KEY,
+                JSON.stringify(recentSearches)
+            );
+
             renderRecentSearches();
-            renderSuggestions('');
+        }
 
-            const desktopInput = document.getElementById('search-input');
-            const mobileInput = document.getElementById('search-input-mobile');
+        function handleSearchSubmit(formEl) {
+            const input = formEl.querySelector('input[name="q"]');
+            const query = input ? input.value.trim() : '';
 
-            [desktopInput, mobileInput].forEach(function (input) {
-                if (!input) return;
+            if (query) {
+                saveRecentSearch(query);
+            }
+        }
 
-                input.addEventListener('focus', openSearchOverlay);
-            });
+        function removeRecentSearch(index) {
+            recentSearches.splice(index, 1);
+
+            localStorage.setItem(
+                RECENT_STORAGE_KEY,
+                JSON.stringify(recentSearches)
+            );
+
+            renderRecentSearches();
+        }
+
+        function clearAllRecentSearches() {
+            recentSearches = [];
+
+            localStorage.setItem(
+                RECENT_STORAGE_KEY,
+                JSON.stringify(recentSearches)
+            );
+
+            renderRecentSearches();
+        }
+
+        function renderRecentSearches() {
+            const container = document.getElementById('recent-searches-list');
+
+            if (!container) return;
+
+            if (recentSearches.length === 0) {
+                container.innerHTML =
+                    '<li class="text-gray-400 text-[11px]">No recent searches</li>';
+                return;
+            }
+
+            container.innerHTML = recentSearches.map((item, index) => `
+                <li class="flex items-center justify-between text-gray-600 hover:text-black group">
+                    <span onclick="applySearchTag(decodeURIComponent('${encodeURIComponent(item)}'))"
+                        class="cursor-pointer flex items-center gap-2">
+                        <svg class="w-3.5 h-3.5 text-gray-400 group-hover:text-black"
+                            fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        ${escapeHtml(item)}
+                    </span>
+
+                    <button type="button" onclick="removeRecentSearch(${index})"
+                        class="text-gray-300 hover:text-black text-xs font-bold">
+                        ×
+                    </button>
+                </li>
+            `).join('');
+        }
+
+        // ---------- SEARCH INPUT ----------
+
+        function getSearchValue() {
+            const desktop = document.getElementById('search-input');
+            const mobile = document.getElementById('search-input-mobile');
+
+            if (document.activeElement === mobile) return mobile.value;
+            if (document.activeElement === desktop) return desktop.value;
+
+            return (desktop && desktop.value.trim() !== '')
+                ? desktop.value
+                : (mobile ? mobile.value : '');
+        }
+
+        function handleSearchInput() {
+            const desktop = document.getElementById('search-input');
+            const mobile = document.getElementById('search-input-mobile');
+
+            const query = getSearchValue();
+
+            if (desktop && mobile) {
+                if (document.activeElement === mobile) {
+                    desktop.value = mobile.value;
+                }
+
+                if (document.activeElement === desktop) {
+                    mobile.value = desktop.value;
+                }
+            }
 
             updateClearButtons();
-        });
+            renderSuggestions(query);
+        }
+
+        function updateClearButtons() {
+            const desktop = document.getElementById('search-input');
+            const mobile = document.getElementById('search-input-mobile');
+
+            const desktopButton = document.getElementById('clear-search-btn');
+            const mobileButton = document.getElementById('clear-search-btn-mobile');
+
+            if (desktopButton) {
+                desktopButton.style.display =
+                    desktop && desktop.value.trim() ? 'flex' : 'none';
+            }
+
+            if (mobileButton) {
+                mobileButton.style.display =
+                    mobile && mobile.value.trim() ? 'flex' : 'none';
+            }
+        }
+
+        function clearSearchInput() {
+            const desktop = document.getElementById('search-input');
+            const mobile = document.getElementById('search-input-mobile');
+
+            if (desktop) desktop.value = '';
+            if (mobile) mobile.value = '';
+
+            updateClearButtons();
+            renderSuggestions('');
+
+            const activeInput = window.innerWidth < 768 ? mobile : desktop;
+
+            if (activeInput) {
+                activeInput.focus();
+            }
+        }
+
+        // ---------- SEARCH OVERLAY ----------
 
         function lockScroll() {
             if (document.body.style.position === 'fixed') return;
 
             scrollPosition = window.pageYOffset;
+
             document.body.style.overflow = 'hidden';
             document.body.style.position = 'fixed';
             document.body.style.top = `-${scrollPosition}px`;
@@ -366,116 +572,41 @@
             overlay.classList.remove('hidden');
             backdrop.classList.remove('hidden');
 
-            lockScroll();
+            recentSearches = loadRecentSearches();
 
-            const activeInput = document.activeElement;
-            renderSuggestions(activeInput ? activeInput.value : '');
+            renderRecentSearches();
+            renderSuggestions(getSearchValue());
+
+            lockScroll();
         }
 
         function closeSearchOverlay() {
-            const overlay = document.getElementById('search-overlay-box');
-            const backdrop = document.getElementById('search-backdrop');
-
-            if (overlay) overlay.classList.add('hidden');
-            if (backdrop) backdrop.classList.add('hidden');
+            document.getElementById('search-overlay-box')?.classList.add('hidden');
+            document.getElementById('search-backdrop')?.classList.add('hidden');
 
             unlockScroll();
         }
 
-        function getActiveInput() {
-            const desktop = document.getElementById('search-input');
-            const mobile = document.getElementById('search-input-mobile');
+        // ---------- SUGGESTIONS & PRODUCT PREVIEW ----------
 
-            return document.activeElement === mobile ? mobile : desktop;
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, character => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            }[character]));
         }
 
-        function updateClearButtons() {
-            const desktop = document.getElementById('search-input');
-            const mobile = document.getElementById('search-input-mobile');
-
-            const desktopButton = document.getElementById('clear-search-btn');
-            const mobileButton = document.getElementById('clear-search-btn-mobile');
-
-            if (desktop && desktopButton) {
-                desktopButton.style.display = desktop.value.trim() ? 'flex' : 'none';
-            }
-
-            if (mobile && mobileButton) {
-                mobileButton.style.display = mobile.value.trim() ? 'flex' : 'none';
-            }
-        }
-
-        function handleSearchInput() {
-            const activeInput = getActiveInput();
-
-            const desktop = document.getElementById('search-input');
-            const mobile = document.getElementById('search-input-mobile');
-
-            if (!activeInput) return;
-
-            const query = activeInput.value;
-
-            if (desktop && desktop !== activeInput) desktop.value = query;
-            if (mobile && mobile !== activeInput) mobile.value = query;
-
-            updateClearButtons();
-            renderSuggestions(query);
-        }
-
-        function clearSearchInput() {
-            const desktop = document.getElementById('search-input');
-            const mobile = document.getElementById('search-input-mobile');
-
-            if (desktop) desktop.value = '';
-            if (mobile) mobile.value = '';
-
-            updateClearButtons();
-            renderSuggestions('');
-
-            const activeInput = getActiveInput();
-            if (activeInput) activeInput.focus();
-        }
-
-        function renderRecentSearches() {
-            const container = document.getElementById('recent-searches-list');
-
-            if (!container) return;
-
-            if (recentSearches.length === 0) {
-                container.innerHTML = '<li class="text-gray-400 text-[11px]">No recent searches</li>';
-                return;
-            }
-
-            container.innerHTML = recentSearches.map(function (item, index) {
-                return `
-                    <li class="flex items-center justify-between text-gray-600 hover:text-black group">
-                        <span onclick="applySearchTag(${JSON.stringify(item)})"
-                            class="cursor-pointer flex items-center gap-2">
-                            <svg class="w-3.5 h-3.5 text-gray-400 group-hover:text-black"
-                                fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                            </svg>
-                            ${escapeHtml(item)}
-                        </span>
-
-                        <button type="button" onclick="removeRecentSearch(${index})"
-                            class="text-gray-300 hover:text-black text-xs font-bold">
-                            ×
-                        </button>
-                    </li>
-                `;
-            }).join('');
-        }
-
-        function removeRecentSearch(index) {
-            recentSearches.splice(index, 1);
-            renderRecentSearches();
-        }
-
-        function clearAllRecentSearches() {
-            recentSearches = [];
-            renderRecentSearches();
+        function suggestionItem(value) {
+            return `
+                <li onclick="applySearchTag(decodeURIComponent('${encodeURIComponent(value)}'))"
+                    class="cursor-pointer text-gray-600 hover:text-black flex items-center justify-between">
+                    <span>🔍 ${escapeHtml(value)}</span>
+                    <span class="text-gray-400">↗</span>
+                </li>
+            `;
         }
 
         function renderSuggestions(query) {
@@ -485,13 +616,13 @@
 
             if (!suggestionContainer || !previewContainer) return;
 
-            const q = (query || '').toLowerCase().trim();
+            const q = String(query || '').toLowerCase().trim();
 
             const products = Array.from(
                 document.querySelectorAll('#katalog-grid .produk-item')
             );
 
-            const matches = products.filter(function (item) {
+            const matches = products.filter(item => {
                 const name = (item.dataset.nama || '').toLowerCase();
                 const category = (item.dataset.kategori || '').toLowerCase();
 
@@ -499,58 +630,48 @@
             });
 
             if (!q) {
-                suggestionContainer.innerHTML = `
-                    <li onclick="applySearchTag('Long Sleeve')"
-                        class="cursor-pointer text-gray-600 hover:text-black">
-                        🔍 Long Sleeve
-                    </li>
-                    <li onclick="applySearchTag('Baby tee')"
-                        class="cursor-pointer text-gray-600 hover:text-black">
-                        🔍 Baby Tee
-                    </li>
-                    <li onclick="applySearchTag('Short Sleeve')"
-                        class="cursor-pointer text-gray-600 hover:text-black">
-                        🔍 Short Sleeve
-                    </li>
-                `;
+                suggestionContainer.innerHTML = [
+                    'Long Sleeve',
+                    'Baby Tee',
+                    'Short Sleeve'
+                ].map(suggestionItem).join('');
             } else {
-                suggestionContainer.innerHTML = matches.slice(0, 4).map(function (item) {
-                    return `
-                        <li onclick="applySearchTag(${JSON.stringify(item.dataset.nama)})"
-                            class="cursor-pointer text-gray-600 hover:text-black">
-                            🔍 ${escapeHtml(item.dataset.nama)}
-                        </li>
-                    `;
-                }).join('') || '<li class="text-gray-400">No suggestions found</li>';
+                suggestionContainer.innerHTML = matches
+                    .slice(0, 4)
+                    .map(item => suggestionItem(item.dataset.nama))
+                    .join('') || '<li class="text-gray-400">No suggestions found</li>';
             }
 
             if (resultCount) {
-                resultCount.innerText = matches.length;
+                resultCount.textContent = matches.length;
             }
 
-            previewContainer.innerHTML = matches.slice(0, 3).map(function (item) {
-                return `
-                    <a href="${escapeHtml(item.dataset.url)}"
-                        class="flex items-center gap-3 p-1 rounded hover:bg-gray-50">
-                        <img src="${escapeHtml(item.dataset.gambar)}"
-                            class="w-10 h-10 object-cover rounded bg-gray-100"
-                            alt="${escapeHtml(item.dataset.nama)}">
+            previewContainer.innerHTML = matches.slice(0, 3).map(item => `
+                <a href="${escapeHtml(item.dataset.url)}"
+                    class="flex items-center gap-3 p-1 rounded hover:bg-gray-50">
 
-                        <div>
-                            <h5 class="text-xs font-medium text-gray-900 leading-tight">
-                                ${escapeHtml(item.dataset.nama)}
-                            </h5>
-                            <p class="text-[10px] text-gray-400">
-                                ${escapeHtml(item.dataset.kategori)}
-                            </p>
-                            <p class="text-[11px] font-semibold text-gray-800">
-                                Rp${Number(item.dataset.harga || 0).toLocaleString('id-ID')}
-                            </p>
-                        </div>
-                    </a>
-                `;
-            }).join('') || '<p class="text-gray-400 text-xs">No matching products</p>';
+                    <img src="${escapeHtml(item.dataset.gambar)}"
+                        class="w-10 h-10 object-cover rounded bg-gray-100"
+                        alt="${escapeHtml(item.dataset.nama)}">
+
+                    <div>
+                        <h5 class="text-xs font-medium text-gray-900 leading-tight">
+                            ${escapeHtml(item.dataset.nama)}
+                        </h5>
+
+                        <p class="text-[10px] text-gray-400">
+                            ${escapeHtml(item.dataset.kategori)}
+                        </p>
+
+                        <p class="text-[11px] font-semibold text-gray-800">
+                            Rp${Number(item.dataset.harga || 0).toLocaleString('id-ID')}
+                        </p>
+                    </div>
+                </a>
+            `).join('') || '<p class="text-gray-400 text-xs">No matching products</p>';
         }
+
+        // ---------- SEARCH ACTIONS ----------
 
         function applySearchTag(tagText) {
             const desktop = document.getElementById('search-input');
@@ -559,31 +680,66 @@
             if (desktop) desktop.value = tagText;
             if (mobile) mobile.value = tagText;
 
-            if (!recentSearches.includes(tagText)) {
-                recentSearches.unshift(tagText);
+            saveRecentSearch(tagText);
 
-                if (recentSearches.length > 5) {
-                    recentSearches.pop();
-                }
+            window.location.href =
+                SEARCH_URL + '?q=' + encodeURIComponent(tagText);
+        }
 
-                renderRecentSearches();
+        function viewAllResults() {
+            const query = getSearchValue().trim();
+
+            if (query) {
+                saveRecentSearch(query);
             }
 
-            const searchUrl = @json(route('search'));
-            window.location.href = searchUrl + '?q=' + encodeURIComponent(tagText);
+            window.location.href =
+                SEARCH_URL + '?q=' + encodeURIComponent(query);
         }
 
-        function escapeHtml(value) {
-            return String(value ?? '').replace(/[&<>"']/g, function (character) {
-                return {
-                    '&': '&amp;',
-                    '<': '&lt;',
-                    '>': '&gt;',
-                    '"': '&quot;',
-                    "'": '&#039;'
-                }[character];
-            });
+        // ---------- CART COUNT ----------
+
+        async function updateCartCountUI() {
+            try {
+                const response = await fetch(@json(route('cart.count')), {
+                    headers: {
+                        'Accept': 'application/json'
+                    },
+                    credentials: 'same-origin'
+                });
+
+                if (!response.ok) return;
+
+                const data = await response.json();
+                const count = Number(data.count) || 0;
+
+                const desktop = document.getElementById('cart-count-desktop');
+                const mobile = document.getElementById('cart-count-mobile');
+
+                if (desktop) desktop.textContent = count;
+                if (mobile) mobile.textContent = count;
+
+            } catch (error) {
+                console.error('Gagal mengambil jumlah keranjang:', error);
+            }
         }
+
+        // ---------- INITIALIZATION ----------
+
+        document.addEventListener('DOMContentLoaded', () => {
+            recentSearches = loadRecentSearches();
+
+            renderRecentSearches();
+            renderSuggestions(getSearchValue());
+            updateClearButtons();
+            updateCartCountUI();
+
+            document.getElementById('search-input')
+                ?.addEventListener('focus', openSearchOverlay);
+
+            document.getElementById('search-input-mobile')
+                ?.addEventListener('focus', openSearchOverlay);
+        });
     </script>
 
 </body>

@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use App\Models\Orders;
 use App\Http\Controllers\ApparelController;
 use App\Http\Controllers\CartController;
@@ -162,7 +163,7 @@ Route::middleware('auth')->group(function () {
         Route::delete('/profile', [ProfileController::class, 'destroy'])
             ->name('profile.destroy');
 
-        // Saved addresses - menggunakan struktur backend main
+        // Saved addresses
         Route::get('/profile/addresses', [ProfileController::class, 'addresses'])
             ->name('profile.addresses');
 
@@ -193,6 +194,7 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
 
+        // Dashboard
         Route::get('/dashboard', [DashboardController::class, 'index'])
             ->name('dashboard');
 
@@ -252,13 +254,14 @@ Route::middleware('auth')->group(function () {
             return view('admin.ratings');
         })->name('ratings.index');
 
-        // Settings & account
+        // Settings
         Route::get('/settings', [SettingController::class, 'index'])
             ->name('settings.index');
 
         Route::put('/settings', [SettingController::class, 'update'])
             ->name('settings.update');
 
+        // Account
         Route::get('/account', [AccountController::class, 'index'])
             ->name('account');
 
@@ -267,6 +270,24 @@ Route::middleware('auth')->group(function () {
 
         Route::put('/account/password', [AccountController::class, 'updatePassword'])
             ->name('account.password.update');
+
+        // Session / device management
+        Route::delete('/account/devices/{sessionId}', [AccountController::class, 'destroyDevice'])
+            ->name('account.devices.destroy');
+
+        Route::delete('/account/devices', [AccountController::class, 'destroyOtherDevices'])
+            ->name('account.devices.destroy-others');
+
+        Route::get('/session-check', function (Request $request) {
+            $count = DB::table('sessions')
+                ->where('user_id', $request->user()->id)
+                ->count();
+
+            return response()->json([
+                'authenticated' => true,
+                'session_count' => $count,
+            ]);
+        })->name('session.check');
     });
 });
 

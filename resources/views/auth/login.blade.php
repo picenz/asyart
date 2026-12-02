@@ -6,8 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sign In - ASYART.MERCH</title>
     <script src="https://cdn.tailwindcss.com"></script>
+
     <style>
-        /* Desktop: seluruh konten login terlihat dalam satu layar */
         @media (min-width: 1024px) {
             html, body { height: 100%; }
             body { overflow: hidden; }
@@ -46,7 +46,6 @@
             .login-content a, .login-content button { line-height: 1.2rem; }
         }
 
-        /* Layar laptop yang tingginya pendek: rapatkan lagi tanpa menghilangkan link Register */
         @media (min-width: 1024px) and (max-height: 760px) {
             .login-panel { padding-top: 0.35rem; padding-bottom: 0.35rem; }
             .login-content { gap: 0.2rem; }
@@ -64,7 +63,7 @@
 <body class="bg-gray-50 font-sans text-gray-800">
     <main class="login-main flex min-h-screen flex-col lg:flex-row">
 
-        <!-- Bagian kiri: banner dan branding -->
+        <!-- Banner -->
         <section
             class="login-banner relative flex h-64 w-full shrink-0 flex-col justify-between bg-cover bg-center p-6 sm:h-72 lg:min-h-screen lg:w-1/2 lg:p-12"
             style="background-image: url('{{ asset('images/login.jpg') }}');">
@@ -89,11 +88,11 @@
             </div>
         </section>
 
-        <!-- Bagian kanan: form login -->
+        <!-- Login Form -->
         <section class="login-panel flex w-full flex-1 items-center justify-center bg-white px-6 py-8 sm:px-10 lg:w-1/2 lg:px-10 lg:py-12">
+
             <div class="login-content flex w-full max-w-md flex-col space-y-4 lg:space-y-3">
 
-                <!-- Kembali ke halaman utama -->
                 <div>
                     <a href="{{ route('home') }}"
                         class="inline-flex items-center gap-1 text-xs text-gray-500 transition hover:text-black">
@@ -102,7 +101,6 @@
                     </a>
                 </div>
 
-                <!-- Header -->
                 <div class="login-header space-y-2 text-center">
                     <h2 class="text-2xl font-serif font-medium md:text-3xl">
                         Welcome back to ASYART.MERCH
@@ -115,8 +113,22 @@
 
                 <x-auth-session-status class="mb-4" :status="session('status')" />
 
-                <!-- Form login -->
-                <form method="POST" action="{{ route('login') }}" class="login-form flex flex-col space-y-3 lg:space-y-2">
+                <!-- Login cooldown alert -->
+                @if (session('ban_seconds'))
+                    <div id="ban-alert"
+                        class="rounded border border-red-200 bg-red-50 p-3 text-center text-xs font-medium text-red-700">
+                        Terlalu banyak percobaan gagal. Silakan tunggu
+                        <span id="ban-countdown" class="font-bold">
+                            {{ session('ban_seconds') }}
+                        </span>
+                        detik lagi.
+                    </div>
+                @endif
+
+                <!-- Form Login -->
+                <form method="POST" action="{{ route('login') }}"
+                    class="login-form flex flex-col space-y-3 lg:space-y-2">
+
                     @csrf
 
                     <!-- Email -->
@@ -167,14 +179,10 @@
                                     stroke-width="2"
                                     viewBox="0 0 24 24">
 
-                                    <path
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
+                                    <path stroke-linecap="round" stroke-linejoin="round"
                                         d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
 
-                                    <path
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
+                                    <path stroke-linecap="round" stroke-linejoin="round"
                                         d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                 </svg>
                             </button>
@@ -217,11 +225,11 @@
                         <x-input-error :messages="$errors->get('captcha')" class="mt-1" />
                     </div>
 
-                    <!-- Remember me dan lupa password -->
+                    <!-- Remember me dan forgot password -->
                     <div class="flex items-center justify-between pt-1 text-xs">
+
                         @if (Route::has('password.request'))
-                            <a
-                                href="{{ route('password.request') }}"
+                            <a href="{{ route('password.request') }}"
                                 class="text-gray-600 underline transition hover:text-black">
                                 Forgot your password?
                             </a>
@@ -242,15 +250,17 @@
                         </label>
                     </div>
 
-                    <!-- Tombol login -->
+                    <!-- Submit -->
                     <button
                         type="submit"
-                        class="login-submit mt-1 w-full rounded bg-black py-2.5 text-sm font-medium text-white transition hover:bg-gray-800">
+                        id="btn-login-submit"
+                        class="login-submit mt-1 w-full rounded bg-black py-2.5 text-sm font-medium text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50">
                         Sign in
                     </button>
+
                 </form>
 
-                <!-- Login dengan Google -->
+                <!-- Google Login -->
                 @if (Route::has('google.redirect'))
                     <div class="login-divider relative my-3 flex items-center justify-center">
                         <div class="w-full border-t border-gray-200"></div>
@@ -259,8 +269,7 @@
                         </span>
                     </div>
 
-                    <a
-                        href="{{ route('google.redirect') }}"
+                    <a href="{{ route('google.redirect') }}"
                         class="flex w-full items-center justify-center gap-2 rounded border border-gray-300 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50">
 
                         <svg class="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
@@ -274,11 +283,10 @@
                     </a>
                 @endif
 
-                <!-- Link ke halaman register -->
+                <!-- Register -->
                 <p class="pt-2 text-center text-xs text-gray-500">
                     Belum punya akun?
-                    <a
-                        href="{{ route('register') }}"
+                    <a href="{{ route('register') }}"
                         class="font-bold text-black underline transition hover:text-gray-800">
                         Register di sini
                     </a>
@@ -288,7 +296,6 @@
         </section>
     </main>
 
-    <!-- Script untuk menampilkan atau menyembunyikan password -->
     <script>
         function togglePassword(fieldId, iconId) {
             const inputField = document.getElementById(fieldId);
@@ -296,12 +303,62 @@
 
             if (inputField.type === 'password') {
                 inputField.type = 'text';
+
                 icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.542-7a10.05 10.05 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.542 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />';
             } else {
                 inputField.type = 'password';
+
                 icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />';
             }
         }
+
+        // Cooldown login
+        document.addEventListener('DOMContentLoaded', () => {
+            let banSeconds = {{ (int) session('ban_seconds', 0) }};
+
+            const btnSubmit = document.getElementById('btn-login-submit');
+            const countdownEl = document.getElementById('ban-countdown');
+            const banAlert = document.getElementById('ban-alert');
+
+            if (banSeconds > 0 && btnSubmit) {
+                btnSubmit.disabled = true;
+                btnSubmit.textContent = `Tunggu (${banSeconds}s)`;
+
+                const timer = setInterval(() => {
+                    banSeconds--;
+
+                    if (banSeconds > 0) {
+                        if (countdownEl) {
+                            countdownEl.textContent = banSeconds;
+                        }
+
+                        btnSubmit.textContent = `Tunggu (${banSeconds}s)`;
+                    } else {
+                        clearInterval(timer);
+
+                        btnSubmit.disabled = false;
+                        btnSubmit.textContent = 'Sign in';
+
+                        if (banAlert) {
+                            banAlert.classList.remove(
+                                'border-red-200',
+                                'bg-red-50',
+                                'text-red-700'
+                            );
+
+                            banAlert.classList.add(
+                                'border-green-200',
+                                'bg-green-50',
+                                'text-green-700'
+                            );
+
+                            banAlert.textContent =
+                                'Masa tunggu selesai. Silakan coba login kembali.';
+                        }
+                    }
+                }, 1000);
+            }
+        });
     </script>
 </body>
 
